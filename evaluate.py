@@ -179,6 +179,37 @@ class Evaluation:
         filter1.Execute(a, b)
         hd = filter1.GetHausdorffDistance()
         return hd
+        def cal_hd95(self, a, b):
+        distance_filter = SimpleITK.SignedMaurerDistanceMapImageFilter()
+        distance_filter.SetUseImageSpacing(True)
+        distance_filter.SetSquaredDistance(False)
+
+        
+        a_array = SimpleITK.GetArrayFromImage(a)
+        b_array = SimpleITK.GetArrayFromImage(b)
+
+        if not np.any(a_array) or not np.any(b_array):
+            return 100.0
+
+        
+        a_dist = distance_filter.Execute(a)
+        a_dist = np.abs(SimpleITK.GetArrayFromImage(a_dist))
+
+        b_dist = distance_filter.Execute(b)
+        b_dist = np.abs(SimpleITK.GetArrayFromImage(b_dist))
+
+        
+        a_edge = (a_dist == 0)
+        b_edge = (b_dist == 0)
+
+        
+        distances = np.concatenate((
+            a_dist[b_edge],
+            b_dist[a_edge]
+        ))
+
+        
+        return float(np.percentile(distances, 95))
 
     def onehot_to_mask(self, mask):
         ret = np.zeros([3, 256, 256])
